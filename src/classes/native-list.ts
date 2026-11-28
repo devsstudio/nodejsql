@@ -29,6 +29,7 @@ export class NativeList {
   group: string;
   order: string = "";
   offsetLimit: string = "";
+  params: string[] = [];
 
   private connection: any;
 
@@ -52,10 +53,14 @@ export class NativeList {
     } else {
       this.group = "";
     }
+    //Adding PARAMS
+    if (baseParams.params) {
+      this.params = baseParams.params;
+    }
   }
 
   async findAll(filters: FilterRequest[], findRequest: FindRequest, exclusions?: string[]): Promise<Row[]> {
-    var placeholders: string[] = [];
+    var placeholders: string[] = this.getInitialPlaceholders();
     this.where = await this._setFilters(filters, this.original_where, placeholders);
     this.offsetLimit = await this._setLimit(findRequest);
     this.order = this._setOrder(findRequest.order);
@@ -67,7 +72,7 @@ export class NativeList {
   }
 
   async findSelect2(filters: FilterRequest[], infiniteScroll: InfiniteScrollRequest, valueAttribute: string, textAttribute: string): Promise<Select2Response> {
-    var placeholders: string[] = [];
+    var placeholders: string[] = this.getInitialPlaceholders();
     this.where = await this._setFilters(filters, this.original_where, placeholders);
     this.offsetLimit = await this._setInfiniteScroll(infiniteScroll);
     this.order = this._setOrder(infiniteScroll.order);
@@ -84,7 +89,7 @@ export class NativeList {
   }
 
   async findPaginated(filters: FilterRequest[], pagination: PaginationRequest, exclusions?: string[]): Promise<ListResponse> {
-    var placeholders: string[] = [];
+    var placeholders: string[] = this.getInitialPlaceholders();
     this.where = await this._setFilters(filters, this.original_where, placeholders);
     this.offsetLimit = await this._setPagination(pagination);
     this.order = this._setOrder(pagination.order);
@@ -132,7 +137,7 @@ export class NativeList {
       total_items = await this._count([]);
     }
 
-    var placeholders: string[] = [];
+    var placeholders: string[] = this.getInitialPlaceholders();
     this.where = await this._setFilters(filters, this.original_where, placeholders);
     this.offsetLimit = await this._setPaginationOffset(pagination);
     this.order = this._setOrder(pagination.order);
@@ -162,7 +167,7 @@ export class NativeList {
     const limit = (pagination.limit ?? 10) * 1;
     const offset = EncodeHelper.decodeFrom(pagination.from);
 
-    var placeholders: string[] = [];
+    var placeholders: string[] = this.getInitialPlaceholders();
     this.where = await this._setFilters(filters, this.original_where, placeholders);
     this.offsetLimit = await this._setPaginationOffset({
       offset: offset,
@@ -192,7 +197,7 @@ export class NativeList {
   }
 
   async count(filters: FilterRequest[]) {
-    var placeholders: string[] = [];
+    var placeholders: string[] = this.getInitialPlaceholders();
     this.where = await this._setFilters(filters, this.original_where, placeholders);
 
     return await this._count(placeholders);
@@ -285,6 +290,24 @@ export class NativeList {
       default:
         return "$" + (placeholders.length).toString();
     }
+  };
+
+  getInitialPlaceholders() {
+    var placeholders: string[] = [];
+
+    for (var i = 0; i < this.params.length; i++) {
+      switch (this.connection.connection.driver.constructor.name) {
+        case 'MysqlDriver':
+          placeholders.push("?");
+          break;
+        case 'PostgresDriver':
+        default:
+          placeholders.push("$" + (i + 1).toString());
+          break;
+      }
+    }
+
+    return placeholders;
   };
 
   private async _setFilters(filters: FilterRequest[], condition: string, placeholders: string[]) {

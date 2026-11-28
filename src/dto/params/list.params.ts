@@ -5,4 +5,5 @@ export class ListParams {
     table!: string;
     where?: string = "";
     group?: string = "";
+    params?: string[] = [];
 }
