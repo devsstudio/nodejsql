@@ -296,15 +296,7 @@ export class NativeList {
     var placeholders: string[] = [];
 
     for (var i = 0; i < this.params.length; i++) {
-      switch (this.connection.connection.driver.constructor.name) {
-        case 'MysqlDriver':
-          placeholders.push("?");
-          break;
-        case 'PostgresDriver':
-        default:
-          placeholders.push("$" + (i + 1).toString());
-          break;
-      }
+      placeholders.push(this.params[i]);
     }
 
     return placeholders;
